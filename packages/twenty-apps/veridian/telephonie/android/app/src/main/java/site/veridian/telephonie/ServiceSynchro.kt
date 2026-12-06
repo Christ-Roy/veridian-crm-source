@@ -23,6 +23,7 @@ import android.os.IBinder
 import android.provider.CallLog
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import site.veridian.telephonie.capture.Recuperation
 import site.veridian.telephonie.contrat.Contrat
 import java.util.concurrent.Executors
 
@@ -42,7 +43,7 @@ class ServiceSynchro : Service() {
     private lateinit var fil: HandlerThread
     private lateinit var handler: Handler
     private val observateurs = mutableListOf<ContentObserver>()
-    private var jemrec: FileObserver? = null
+    private val observateursFichiers = mutableListOf<FileObserver>()
     private var reseau: ConnectivityManager.NetworkCallback? = null
     private var wifi: ConnectivityManager.NetworkCallback? = null
     private var etatAppel: TelephonyCallback? = null
@@ -69,7 +70,7 @@ class ServiceSynchro : Service() {
         // aucun réveil sur content://mms) : ce point de convergence relit SMS et MMS.
         observer(Uri.parse("content://mms-sms/")) { synchro.signaler(Synchro.Flux.SMS); synchro.signaler(Synchro.Flux.MMS) }
         observer(Uri.parse(Sources.MESSAGERIE)) { rafale() }
-        surveillerJemrec()
+        surveillerEnregistrements()
         surveillerReseau()
         surveillerAppels()
         registerReceiver(transcriptionPrete, IntentFilter(TRANSCRIPTION_PRETE), RECEIVER_NOT_EXPORTED)
@@ -90,6 +91,7 @@ class ServiceSynchro : Service() {
         // Démarrage (souvent celui du téléphone) : JemRec revient en ~45 s en Wi-Fi ; vérifié tout de suite puis
         // trois fois, une seule fois chacune (pas de minuterie qui tourne).
         enregistreur.verifier("démarrage du service", 60_000, 150_000, 300_000)
+        Recuperation.lancer(this, synchro.reglages.dossierEnregistrements, "démarrage")
         handler.post(boucleSonde)
         handler.postDelayed(filet, FILET_MS)
         handler.postDelayed(etatNotification, 5_000)
@@ -109,40 +111,43 @@ class ServiceSynchro : Service() {
 
     private fun premierPlan() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CANAL, "Synchronisation CRM", NotificationManager.IMPORTANCE_MIN))
-        val ouvrir = PendingIntent.getActivity(this, 0, Intent(this, AccueilActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        startForeground(1, notification(ouvrir), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        nm.createNotificationChannel(NotificationChannel(CANAL, "État de Téléphonie CRM", NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel(CANAL_ALERTE, "Problèmes à régler", NotificationManager.IMPORTANCE_HIGH))
+        startForeground(1, Notification.Builder(this, CANAL).setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle("Téléphonie CRM : démarrage").setOngoing(true).build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     }
 
-    /** État dans la notification : mode, file, adb, dernières lignes du journal. Lisible en 4G sans adb
-     *  (`termux-notification-list` par ssh pixel), pour diagnostiquer quand le port 5555 est fermé. */
-    private fun notification(ouvrir: PendingIntent): Notification {
-        val mode = Reglages(this).mode
-        val s = Synchro.de(this)
-        val texte = "mode $mode · file ${s.base.taille()} · fichiers ${s.base.taille("televersements")} · adb ${s.adb.etat}\n" +
-            "enregistrement : ${Enregistreur.instance?.resume() ?: "non vérifié"}\ntranscription : ${s.transcriptions.resume()}\n" +
-            synchronized(Journal) { Journal.dernieres.joinToString("\n") }
-        return Notification.Builder(this, CANAL).setSmallIcon(android.R.drawable.sym_action_call)
-            .setContentTitle(when {
-                Reglages(this).reconnexion != null -> "CRM : reconnexion à Twenty requise (rien n'est perdu)"
-                s.preparation.retient -> "CRM : en préparation (rien n'est perdu)"
-                mode == "miroir" -> "CRM : mode essai (rien n'est écrit)"
-                else -> "CRM : appels et SMS synchronisés" })
-            .setContentText(texte.lineSequence().first()).setStyle(Notification.BigTextStyle().bigText(texte))
-            .setContentIntent(ouvrir).setOngoing(true).setOnlyAlertOnce(true).build()
-    }
 
     private var notifiee = 0L
+    private var signatureAlerte: String? = null
+
+    /** La notification permanente (discrète) dit l'état ; une alerte sonne une fois quand un problème apparaît. */
+    private fun publierEtat() {
+        if (Journal.change != notifiee) {
+            notifiee = Journal.change
+            Commandes.exporterEtat(this, synchro)
+        }
+        val etat = lireEtatGlobal(this)
+        val nm = getSystemService(NotificationManager::class.java)
+        val ouvrir = PendingIntent.getActivity(this, 0, Intent(this, AccueilActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(1, Notification.Builder(this, CANAL).setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle(etat.titre()).setContentText(etat.resume())
+            .setContentIntent(ouvrir).setOngoing(true).setOnlyAlertOnce(true).build())
+        val signature = etat.problemes.joinToString("|") { it.titre }
+        if (signature.isEmpty()) {
+            signatureAlerte = null
+            nm.cancel(ALERTE_ID)
+        } else if (signature != signatureAlerte) {
+            signatureAlerte = signature
+            nm.notify(ALERTE_ID, Notification.Builder(this, CANAL_ALERTE).setSmallIcon(android.R.drawable.stat_notify_error)
+                .setContentTitle(etat.titre()).setContentText(etat.problemes.first().titre)
+                .setContentIntent(ouvrir).setAutoCancel(true).build())
+        }
+    }
+
     private val etatNotification = object : Runnable {
         override fun run() {
-            if (Journal.change != notifiee) {
-                notifiee = Journal.change
-                Commandes.exporterEtat(this@ServiceSynchro, synchro)
-                try {
-                    val ouvrir = PendingIntent.getActivity(this@ServiceSynchro, 0, Intent(this@ServiceSynchro, AccueilActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-                    getSystemService(NotificationManager::class.java).notify(1, notification(ouvrir))
-                } catch (e: Exception) { Journal.erreur("notification", e) }
-            }
+            try { publierEtat() } catch (e: Exception) { Journal.erreur("notification", e) }
             handler.postDelayed(this, 15_000)
         }
     }
@@ -166,18 +171,21 @@ class ServiceSynchro : Service() {
         }
     }
 
-    private fun surveillerJemrec() {
-        val dossier = synchro.reglages.jemrec
-        jemrec = object : FileObserver(dossier, CLOSE_WRITE or MOVED_TO) {
-            override fun onEvent(event: Int, nom: String?) {
-                if (nom == null || !nom.endsWith(".ogg")) return
-                val (debut, _) = Contrat.lireNomJemrec(nom.removeSuffix(".ogg")) ?: return
-                Journal.log("JemRec : enregistrement fini")
-                enregistreur.fichierEcrit()
-                synchro.signaler(Synchro.Flux.APPELS, fenetre = (debut - 180_000)..(debut + 180_000))
-            }
-        }.also { it.startWatching() }
-        if (!dossier.canRead()) Journal.log("JemRec : dossier illisible (MANAGE_EXTERNAL_STORAGE à accorder)")
+    /** Les enregistrements des appels : le dossier de JemRec, et le nôtre (rapatriés du démon de capture). */
+    private fun surveillerEnregistrements() {
+        val dossiers = listOf(synchro.reglages.jemrec, synchro.reglages.dossierEnregistrements.also { it.mkdirs() })
+        for (dossier in dossiers) {
+            observateursFichiers += object : FileObserver(dossier, CLOSE_WRITE or MOVED_TO) {
+                override fun onEvent(event: Int, nom: String?) {
+                    if (nom == null || !nom.endsWith(".ogg")) return
+                    val (debut, _) = Contrat.lireNomJemrec(nom.removeSuffix(".ogg")) ?: return
+                    Journal.log("enregistrement écrit : $nom")
+                    enregistreur.fichierEcrit()
+                    synchro.signaler(Synchro.Flux.APPELS, fenetre = (debut - 180_000)..(debut + 180_000))
+                }
+            }.also { it.startWatching() }
+        }
+        if (!synchro.reglages.jemrec.canRead()) Journal.log("JemRec : dossier illisible (MANAGE_EXTERNAL_STORAGE à accorder)")
     }
 
     private fun surveillerReseau() {
@@ -197,6 +205,7 @@ class ServiceSynchro : Service() {
             override fun onAvailable(network: Network) {
                 Journal.log("réseau : Wi-Fi disponible")
                 enregistreur.verifier("Wi-Fi revenu", 20_000, 60_000, 180_000)
+                Recuperation.lancer(this@ServiceSynchro, synchro.reglages.dossierEnregistrements, "Wi-Fi revenu")
                 synchro.sources.reessayerAdb(); synchro.reveillerFichiers()
                 handler.postDelayed({ sonder() }, 3000)
             }
@@ -209,9 +218,18 @@ class ServiceSynchro : Service() {
         try {
             etatAppel = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
                 override fun onCallStateChanged(etat: Int) {
-                    if (etat == TelephonyManager.CALL_STATE_OFFHOOK && dernierEtatAppel != TelephonyManager.CALL_STATE_OFFHOOK) enregistreur.appelCommence()
-                    if (etat == TelephonyManager.CALL_STATE_IDLE && dernierEtatAppel != TelephonyManager.CALL_STATE_IDLE) {
+                    Journal.log("appel : état ${etat} (avant ${dernierEtatAppel})")
+                    // Le mode est figé dès la sonnerie ou le décroché : la retenue le lit après le retour en automatique.
+                    // Début = décroché (sortant comme entrant) ; fin = repos. Machine d'état testée (EtatAppel).
+                    val evenement = site.veridian.telephonie.capture.EtatAppel.evenement(dernierEtatAppel, etat)
+                    if (evenement == site.veridian.telephonie.capture.EtatAppel.Evenement.DEBUT) {
+                        Journal.log("appel : décroché (début), enregistreur consulté")
+                        enregistreur.appelCommence()
+                    }
+                    if (evenement == site.veridian.telephonie.capture.EtatAppel.Evenement.FIN) {
                         enregistreur.appelFini()
+                        // Le démon écrit le fichier à la fin de l'appel : rapatrié quelques secondes après.
+                        handler.postDelayed({ Recuperation.lancer(this@ServiceSynchro, synchro.reglages.dossierEnregistrements, "fin d'appel") }, 20_000)
                         synchro.misesAJour.finAppelMs = System.currentTimeMillis()
                         handler.postDelayed({ synchro.misesAJour.evenement("fin d'appel") }, 200_000)
                         // fin d'appel : le journal est écrit dans la seconde (observateur), la messagerie peut suivre
@@ -233,6 +251,8 @@ class ServiceSynchro : Service() {
     private val boucleSonde = object : Runnable {
         override fun run() {
             sonder()
+            // Surveillance : un démon mort est relancé seul (Enregistreur, à la minute).
+            enregistreur.verifier("surveillance")
             handler.postDelayed(this, if (System.currentTimeMillis() < rafaleJusqua) 5_000 else 60_000)
         }
     }
@@ -304,7 +324,7 @@ class ServiceSynchro : Service() {
     override fun onDestroy() {
         Journal.log("service arrêté")
         observateurs.forEach { contentResolver.unregisterContentObserver(it) }
-        jemrec?.stopWatching()
+        observateursFichiers.forEach { it.stopWatching() }
         reseau?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         wifi?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         etatAppel?.let { getSystemService(TelephonyManager::class.java).unregisterTelephonyCallback(it) }
@@ -318,6 +338,8 @@ class ServiceSynchro : Service() {
 
     companion object {
         const val CANAL = "synchro"
+        const val CANAL_ALERTE = "alerte"
+        const val ALERTE_ID = 2
         const val RAFALE = "site.veridian.telephonie.RAFALE"
         const val CHARGE = "site.veridian.telephonie.CHARGE"
         const val SMS = "site.veridian.telephonie.SMS"

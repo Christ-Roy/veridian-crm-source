@@ -1,6 +1,7 @@
 package site.veridian.telephonie
 
 import android.content.Context
+import site.veridian.telephonie.capture.SyncFichier
 import site.veridian.telephonie.contrat.Politique
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -88,6 +89,24 @@ class Adb(private val ctx: Context) {
     }
 
     fun texte(commande: String, delaiMs: Long = 60_000) = executer(commande, delaiMs).toString(Charsets.UTF_8)
+
+    /** Dépose [donnees] dans [chemin] (mode 0600) par le service sync:, sans passer par une commande ni par stdin. */
+    @Synchronized
+    fun ecrireFichier(chemin: String, donnees: ByteArray, delaiMs: Long = 60_000): Boolean {
+        for (essai in 0..1) {
+            val c = try { connexion ?: connecter() } catch (e: NonAbouti) { throw e } catch (e: Exception) {
+                fermer(); etat = "échec de connexion (${e.javaClass.simpleName})"; throw NonAbouti("adb : ${e.message}", e)
+            }
+            autoriserReouverture(c)
+            try {
+                return c.ecrireFichier(chemin, donnees, delaiMs)
+            } catch (e: Exception) {
+                fermer()
+                if (essai == 1) throw NonAbouti("adb : ${e.message}", e)
+            }
+        }
+        throw NonAbouti("adb")
+    }
 
     @Synchronized
     fun fermer() {
@@ -214,19 +233,56 @@ class Adb(private val ctx: Context) {
 
         fun exec(commande: String, delaiMs: Long): ByteArray = service("exec:$commande", delaiMs)
 
-        fun service(destination: String, delaiMs: Long): ByteArray {
+        /** Écrit [donnees] dans [chemin] du téléphone par le service sync: (mode 0600). Vrai si adbd répond OKAY. */
+        fun ecrireFichier(chemin: String, donnees: ByteArray, delaiMs: Long): Boolean {
+            val local = prochainId++
+            socket.soTimeout = delaiMs.toInt().coerceAtLeast(1000)
+            envoyer(OPEN, local, 0, "sync:\u0000".toByteArray())
+            val tampon = ByteArrayOutputStream()
+            var distant = 0
+            var envoye = false
+            while (true) {
+                val m = lire()
+                if (m.commande != CNXN && m.commande != AUTH && m.arg1 != local) continue
+                when (m.commande) {
+                    OKAY -> {
+                        distant = m.arg0
+                        if (!envoye) { envoyer(WRTE, local, distant, SyncFichier.envoi(chemin, donnees)); envoye = true }
+                    }
+                    WRTE -> {
+                        tampon.write(m.donnees)
+                        envoyer(OKAY, local, m.arg0, ByteArray(0))
+                        if (tampon.size() >= 4) {
+                            envoyer(CLSE, local, distant, ByteArray(0))
+                            return SyncFichier.reussi(tampon.toByteArray())
+                        }
+                    }
+                    CLSE -> {
+                        if (distant == 0) throw NonAbouti("adb : service sync: refusé par adbd")
+                        return SyncFichier.reussi(tampon.toByteArray())
+                    }
+                    else -> {}
+                }
+            }
+        }
+
+        fun service(destination: String, delaiMs: Long, entree: ByteArray? = null): ByteArray {
             val local = prochainId++
             socket.soTimeout = delaiMs.toInt().coerceAtLeast(1000)
             envoyer(OPEN, local, 0, (destination + "\u0000").toByteArray())
             val tampon = ByteArrayOutputStream()
             var distant = 0
+            var aEnvoyer = entree
             while (true) {
                 val m = lire()
                 // Un message d'un autre flux (reste d'une commande précédente) n'est pas le nôtre : un CLSE égaré
                 // rendait une sortie vide prise pour un résultat (14/11/2026).
                 if (m.commande != CNXN && m.commande != AUTH && m.arg1 != local) continue
                 when (m.commande) {
-                    OKAY -> distant = m.arg0
+                    OKAY -> {
+                        distant = m.arg0
+                        aEnvoyer?.let { envoyer(WRTE, local, distant, it); aEnvoyer = null }
+                    }
                     WRTE -> { tampon.write(m.donnees); envoyer(OKAY, local, m.arg0, ByteArray(0)) }
                     CLSE -> {
                         // Fermé avant d'avoir été ouvert : adbd a refusé le service, ce n'est pas une sortie vide.

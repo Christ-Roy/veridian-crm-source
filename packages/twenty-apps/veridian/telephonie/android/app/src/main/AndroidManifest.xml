@@ -41,6 +41,7 @@
 
     <application
         android:name=".App"
+        android:theme="@style/Theme.Telephonie"
         android:allowBackup="false"
         android:icon="@android:drawable/sym_action_call"
         android:label="@string/app_name"
@@ -69,9 +70,31 @@
         </activity>
 
         <activity
-            android:name=".EtatActivity"
+            android:name=".OnboardingActivity"
             android:exported="false"
             android:label="@string/app_name" />
+
+        <activity
+            android:name=".NonSuiviActivity"
+            android:exported="false"
+            android:label="@string/app_name" />
+
+        <!-- Réglages (envoi, personnes, options, mises à jour, connexion, détails techniques) et connexion au CRM. -->
+        <activity
+            android:name=".ReglagesActivity"
+            android:exported="false"
+            android:label="@string/app_name" />
+
+        <activity
+            android:name=".ConnexionActivity"
+            android:exported="false"
+            android:label="@string/app_name" />
+
+        <!-- Mise en route de l'enregistrement des appels, sans JemRec : appairage par code, démarrage du démon. -->
+        <activity
+            android:name=".capture.MiseEnRouteActivity"
+            android:exported="false"
+            android:label="@string/mise_titre" />
 
         <!-- Fin du téléchargement du modèle de transcription : somme vérifiée, puis mise en place. -->
         <receiver
@@ -91,6 +114,17 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Synchronisation continue des appels, SMS, MMS et messages vocaux du téléphone vers le CRM de son propriétaire, dès l'événement." />
+        </service>
+
+        <!-- Association par la notification de saisie : le code tapé dans le volet arrive ici (premier plan le temps
+             de l'association, puis fin). specialUse : pas de plafond de durée. -->
+        <service
+            android:name="site.veridian.telephonie.capture.AppairageService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Association du téléphone au débogage sans fil, à la demande de l'utilisateur." />
         </service>
 
         <!-- Transcription dans son propre processus : le modèle (880 Mo) ne fait jamais tuer la synchronisation. -->
@@ -137,6 +171,7 @@
         <receiver
             android:name=".ResultatInstallation"
             android:exported="false" />
+
 
         <!-- Commandes par adb (installation, mode, retranscription) : seul le shell (DUMP) peut les envoyer. -->
         <receiver

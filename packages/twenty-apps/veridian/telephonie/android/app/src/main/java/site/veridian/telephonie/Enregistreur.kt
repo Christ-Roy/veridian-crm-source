@@ -10,6 +10,13 @@ import android.os.Handler
 import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.Settings
+import site.veridian.telephonie.capture.DaemonClient
+import site.veridian.telephonie.capture.Decisions
+import site.veridian.telephonie.capture.Identite
+import site.veridian.telephonie.capture.Lancement
+import site.veridian.telephonie.capture.Lecture
+import site.veridian.telephonie.capture.Recuperation
+import site.veridian.telephonie.capture.Resultat
 import site.veridian.telephonie.contrat.Contrat
 import site.veridian.telephonie.contrat.Politique
 import java.io.File
@@ -17,19 +24,15 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
+import kotlinx.coroutines.runBlocking
 
 /**
- * L'enregistreur d'appels (JemRec) tourne-t-il ? Jamais d'échec silencieux : tant qu'il ne peut pas enregistrer, une
+ * L'enregistreur d'appels tourne-t-il ? Jamais d'échec silencieux : tant qu'il ne peut pas enregistrer, une
  * notification persistante le dit, effacée dès qu'il revient ; un appel décroché resté sans fichier est signalé.
  *
- * JemRec enregistre par un processus du shell (`app_process … com.jemcik.jemrec.shell.Main`), lancé par adb. Après
- * un redémarrage, adb n'existe qu'avec le Wi-Fi (débogage sans fil) : sans Wi-Fi, ni JemRec ni l'app ne peuvent le
- * relancer sans root (mesuré le 14/11/2026 : `setprop persist.adb.tcp.port` refusé au shell, `default_prop`). Le
- * port 5555, une fois rouvert (par l'app ou par JemRec), reste ouvert jusqu'au prochain redémarrage, Wi-Fi ou non.
- *
- * Vérifié par la vérité, pas par une supposition : le processus vu par le shell de l'app, et après chaque appel
- * décroché, la présence de son fichier. Aucune minuterie : des vérifications ponctuelles à des événements
- * (démarrage du service, Wi-Fi revenu, début et fin d'appel, fichier de JemRec écrit).
+ * Notre seul enregistreur (capture/, lancé par adb) : on le lance s'il est mort, et on rapatrie ses fichiers (Recuperation).
+ * Vérifié par la réponse de notre démon (PONG) et, après chaque appel décroché, par la présence du fichier. Le service
+ * vérifie aussi toutes les minutes (surveillance) : un démon mort est relancé seul.
  */
 class Enregistreur(private val ctx: Context, private val synchro: Synchro, private val handler: Handler) {
     private val reglages get() = synchro.reglages
@@ -38,6 +41,8 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
     @Volatile var actif: Boolean? = null; private set
     @Volatile var depuis: Long = System.currentTimeMillis(); private set
 
+    private var derniereMiseEnRoute = -DELAI_MISE_EN_ROUTE_MS
+
     /** Vérifie maintenant, puis aux délais donnés (ms), une fois chacun. */
     fun verifier(origine: String, vararg ensuite: Long) {
         fil.execute { verifierMaintenant(origine) }
@@ -45,61 +50,62 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
     }
 
     /**
-     * Trois états, jamais deux : ACTIF (processus vu, ou son port répond), INACTIF (absence PROUVÉE : liste complète
-     * des processus sans lui, ou son port refuse la connexion), NON VÉRIFIABLE (le shell ne rend pas de liste
-     * complète et le port n'est pas connu). Seul INACTIF alerte ; NON VÉRIFIABLE se montre à l'écran et attend le
-     * prochain événement (Wi-Fi, appel, fichier, 5555 rouvert), sans conclure.
+     * Trois états, jamais deux : ACTIF, INACTIF (absence PROUVÉE), NON VÉRIFIABLE (le port de JemRec ne répond ni ne
+     * refuse : rien n'est conclu, nouvel essai au prochain événement). Seul INACTIF alerte.
      */
     private fun verifierMaintenant(origine: String) {
-        if (!reglages.jemrecPresent) { poser(null, "JemRec absent : enregistrement non proposé", origine, sansObjet = true); return }
-        var parShell = lireShell()
-        if (parShell == null && synchro.adb.etat.startsWith("connecté")) {
-            // Connexion adb restée ouverte mais qui ne rend plus rien (Wi-Fi changé) : une seule reprise, neuve.
-            synchro.adb.fermer(); parShell = lireShell()
-        }
-        val port = synchro.base.lire("jemrec.port")?.toIntOrNull()
-        // Sans liste complète : le processus de JemRec écoute sur 127.0.0.1:<port> (28472, stable aux redémarrages du
-        // 13 et du 14/11) ; une connexion ouverte puis refermée aussitôt, sans rien envoyer, dit s'il est là.
-        val parPort: Boolean? = if (parShell == null && port != null) try {
-            java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", port), 1000) }; true
-        } catch (_: java.net.ConnectException) { false } catch (_: Exception) { null } else null
-        when (parShell ?: parPort) {
-            true -> poser(true, if (parShell == true) "actif (processus de JemRec vu par le shell)" else "actif (JemRec répond sur son port $port)", origine)
-            false -> {
-                poser(false, when {
-                    parShell == false && wifi() -> "JemRec ne tourne pas (absent de la liste des processus) ; en Wi-Fi il se relance seul, sinon ouvrez JemRec"
-                    parShell == false -> "JemRec ne tourne pas (absent de la liste des processus) ; il ne peut redémarrer qu'en Wi-Fi"
-                    wifi() -> "JemRec ne répond pas sur son port $port ; en Wi-Fi il se relance seul, sinon ouvrez JemRec"
-                    else -> "JemRec ne répond pas sur son port $port et pas de Wi-Fi : il ne peut redémarrer qu'en Wi-Fi"
-                }, origine)
-                if (wifi()) rallumerDebogageSansFil()
+        val notreRepond = DaemonClient.ping() != null
+        MoteurEtat.poserDemon(ctx, if (notreRepond) EtatDemon.VIVANT else EtatDemon.MORT)
+        verifierNotre(Choix(lancerNotre = true), notreRepond, origine)
+    }
+
+    private class Choix(val lancerNotre: Boolean)
+
+    private fun verifierNotre(choisi: Choix, repondAvant: Boolean, origine: String) {
+        var repond = repondAvant
+        var raison = ""
+        if (Decisions.doitRelancer(repondAvant)) {
+            val maintenant = System.currentTimeMillis()
+            if (maintenant - derniereMiseEnRoute >= DELAI_MISE_EN_ROUTE_MS) {
+                derniereMiseEnRoute = maintenant
+                Journal.log("démon : lancement demandé ($origine)")
+                val r = runBlocking { Lancement.demarrer(ctx) }
+                Journal.log("démon : lancement ${r::class.simpleName}${if (r is Resultat.Ok) "" else " : " + (if (r is Resultat.Echec) r.raison else (r as Resultat.NonAbouti).raison)}")
+                repond = r is Resultat.Ok
+                if (!repond) raison = when (r) {
+                    is Resultat.Ok -> ""
+                    is Resultat.Echec -> r.raison
+                    is Resultat.NonAbouti -> r.raison
+                }
+            } else {
+                raison = "mise en route tentée il y a moins de 5 min"
             }
-            null -> poser(null, "NON VÉRIFIABLE : le shell ne rend pas la liste des processus (${synchro.adb.etat})" +
-                (if (port == null) ", port de JemRec inconnu" else "") + " ; nouvel essai au prochain événement", origine)
+            if (!repond && wifi()) rallumerDebogageSansFil()
+        } else if (repond) {
+            // Notre démon a pu être mis en arrêt pendant un enregistrement par JemRec : il reprend.
+            if (DaemonClient.mode(ctx, 1) !is Lecture.Ok) Journal.log("enregistrement : notre démon ne confirme pas son mode automatique")
+        }
+        if (repond) {
+            poser(true, "actif (notre démon, port ${Identite.PORT_DEMON})", origine)
+        } else {
+            poser(false, "notre démon ne répond pas${if (raison.isEmpty()) "" else " : $raison"}" +
+                " ; refaites la mise en route", origine)
         }
     }
 
-    /** Vrai/faux sur une liste de processus prouvée complète, null sinon (jamais une sortie vide prise pour une absence). */
-    private fun lireShell(): Boolean? = try {
-        val sortie = synchro.adb.texte(Politique.COMMANDE_PROCESSUS, 20_000)
-        Politique.processus(sortie, MOTIF)?.also { present ->
-            if (present) Politique.portDe(sortie, MOTIF)?.let { synchro.base.ecrire("jemrec.port", it.toString()) }
-        }
-    } catch (_: Exception) { null }
-
-    /** JemRec a besoin du débogage sans fil pour se relancer ; Android le coupe à chaque perte du Wi-Fi. */
+    /** Notre démon et JemRec redémarrent par le débogage sans fil ; Android le coupe à chaque perte du Wi-Fi. */
     private fun rallumerDebogageSansFil() {
         try {
             if (Settings.Global.getInt(ctx.contentResolver, "adb_wifi_enabled", 0) != 1) {
                 Settings.Global.putInt(ctx.contentResolver, "adb_wifi_enabled", 1)
-                Journal.log("enregistrement : débogage sans fil rallumé pour JemRec")
+                Journal.log("enregistrement : débogage sans fil rallumé")
             }
         } catch (e: SecurityException) { Journal.erreur("enregistrement : WRITE_SECURE_SETTINGS manquant", e) }
     }
 
-    private fun poser(vivant: Boolean?, texte: String, origine: String, sansObjet: Boolean = false) {
+    private fun poser(vivant: Boolean?, texte: String, origine: String) {
         // Non vérifiable après une preuve : l'état prouvé reste affiché (et son alerte aussi), on ne conclut rien de neuf.
-        if (vivant == null && !sansObjet && actif != null) {
+        if (vivant == null && actif != null) {
             if (texte != verification) { verification = texte; Journal.log("enregistrement : $texte ($origine), dernier état prouvé gardé") }
             return
         }
@@ -108,10 +114,10 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
         if (vivant != actif) depuis = System.currentTimeMillis()
         actif = vivant; etat = texte
         if (change) Journal.log("enregistrement : $texte ($origine)")
-        // Juste après le démarrage, JemRec met environ 45 s à revenir (mesuré le 13/11 : 47 s après le noyau) :
-        // pas d'alerte pendant ces 2 minutes, sauf si un appel commence. Alerte seulement sur une absence prouvée.
+        // Juste après le démarrage, le démon et JemRec mettent une minute à revenir : pas d'alerte pendant 2 minutes,
+        // sauf si un appel commence. Alerte seulement sur une absence prouvée.
         val jeune = SystemClock.elapsedRealtime() < 120_000 && !origine.startsWith("appel")
-        if (vivant == false && !jeune) notifierInactif(texte) else if (vivant == true || sansObjet) effacer(NOTIF_INACTIF)
+        if (vivant == false && !jeune) notifierInactif(texte) else if (vivant == true) effacer(NOTIF_INACTIF)
     }
 
     /** Dernière vérification non aboutie depuis le dernier état prouvé (affichée, jamais une conclusion). */
@@ -126,24 +132,33 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
 
     private var debutAppel = 0L
 
+    /** Un appel est en cours, et notre démon l'enregistre : il n'est jamais coupé ni relancé pour cet appel. */
+    @Volatile private var appelEnCours = false
+    @Volatile private var appelNotre = false
+
     fun appelCommence() {
         debutAppel = System.currentTimeMillis()
+        appelEnCours = true
+        appelNotre = false
         verifier("appel commencé")
     }
 
-    /** Fin d'appel : 150 s plus tard (JemRec écrit son fichier à la fin, en quelques secondes), le fichier doit exister. */
+    /** Fin d'appel : 150 s plus tard (l'enregistreur écrit son fichier à la fin, en quelques secondes), le fichier doit exister. */
     fun appelFini() {
         val depuisMs = (if (debutAppel > 0) debutAppel else System.currentTimeMillis()) - 120_000
         debutAppel = 0
-        if (!reglages.jemrecPresent) return
+        appelEnCours = false
+        appelNotre = false
         handler.postDelayed({ fil.execute { controlerFichiers(depuisMs) } }, 150_000)
     }
 
-    /** Un fichier de JemRec vient d'être écrit : l'enregistreur tourne. */
-    fun fichierEcrit() = fil.execute { if (actif != true) verifierMaintenant("fichier de JemRec écrit") }
+    /** Un fichier vient d'être écrit (JemRec, ou notre dossier) : l'enregistreur tourne. */
+    fun fichierEcrit() = fil.execute { if (actif != true) verifierMaintenant("fichier écrit") }
 
     private fun controlerFichiers(depuisMs: Long) {
-        val debuts = (reglages.jemrec.listFiles { f -> f.name.endsWith(".ogg") } ?: emptyArray())
+        // Notre démon : ses fichiers sont rapatriés avant le contrôle, sinon un appel bien enregistré serait signalé.
+        Recuperation.vider(ctx, reglages.dossierEnregistrements)
+        val debuts = fichiers(reglages.dossierEnregistrements)
             .mapNotNull { Contrat.lireNomJemrec(it.nameWithoutExtension)?.first }.filter { it >= depuisMs - 600_000 }
         val manques = mutableListOf<String>()
         try {
@@ -156,14 +171,16 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
             }
         } catch (e: Exception) { Journal.erreur("enregistrement : contrôle après l'appel", e); return }
         if (manques.isEmpty()) return
-        Journal.log("enregistrement : appel décroché sans fichier de JemRec : ${manques.joinToString(", ")}")
+        Journal.log("enregistrement : appel décroché sans fichier : ${manques.joinToString(", ")}")
         val nm = canal()
         nm.notify(NOTIF_MANQUE, Notification.Builder(ctx, CANAL).setSmallIcon(android.R.drawable.stat_notify_error)
             .setContentTitle("Appel non enregistré : ${manques.joinToString(", ")}")
-            .setContentText("JemRec n'a écrit aucun fichier pour cet appel.")
+            .setContentText("Aucun fichier d'enregistrement pour cet appel.")
             .setContentIntent(ouvrirJemrec()).setAutoCancel(true).build())
         verifierMaintenant("appel non enregistré")
     }
+
+    private fun fichiers(dossier: File): List<File> = dossier.listFiles { f -> f.name.endsWith(".ogg") }?.toList() ?: emptyList()
 
     // ------------------------------------------------------------ notifications
 
@@ -174,8 +191,7 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
     }
 
     private fun ouvrirJemrec(): PendingIntent {
-        val i = ctx.packageManager.getLaunchIntentForPackage(JEMREC) ?: Intent(ctx, AccueilActivity::class.java)
-        return PendingIntent.getActivity(ctx, 3, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        return PendingIntent.getActivity(ctx, 3, Intent(ctx, AccueilActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
     }
 
     private var notifie: String? = null
@@ -183,9 +199,12 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
     private fun notifierInactif(texte: String) {
         if (notifie == texte) return
         notifie = texte
+        // Notre démon : l'alerte dit quoi faire (refaire la mise en route, dans Réglages). JemRec : on l'ouvre.
+        val titre = "Enregistrement des appels inactif : refaire la mise en route"
+        val contenu = "Ouvrez l'app et refaites la mise en route."
         canal().notify(NOTIF_INACTIF, Notification.Builder(ctx, CANAL).setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("Enregistrement des appels inactif")
-            .setContentText(texte).setStyle(Notification.BigTextStyle().bigText("$texte\nTouchez pour ouvrir JemRec."))
+            .setContentTitle(titre)
+            .setContentText(texte).setStyle(Notification.BigTextStyle().bigText("$texte\n$contenu"))
             .setContentIntent(ouvrirJemrec()).setOngoing(true).setOnlyAlertOnce(true).build())
     }
 
@@ -202,12 +221,21 @@ class Enregistreur(private val ctx: Context, private val synchro: Synchro, priva
             (verification?.let { " (dernière vérification : $it)" } ?: "")
     }
 
+    private fun dire(r: Lecture<*>): String = when (r) {
+        is Lecture.Ok -> ""
+        is Lecture.Echec -> r.raison
+        is Lecture.NonAbouti -> r.raison
+    }
+
     companion object {
         const val JEMREC = "com.jemcik.jemrec"
         const val MOTIF = "com.jemcik.jemrec.shell.Main"
         const val CANAL = "enregistrement"
         const val NOTIF_INACTIF = 4
         const val NOTIF_MANQUE = 5
+        private const val PORT_JEMREC_DEFAUT = 28472
+        /** Une tentative de mise en route automatique au plus toutes les cinq minutes (adb y consomme du temps). */
+        private const val DELAI_MISE_EN_ROUTE_MS = 90_000L
         private val HEURE = DateTimeFormatter.ofPattern("HH:mm")
         private val DEPUIS = DateTimeFormatter.ofPattern("dd/MM HH:mm:ss")
         @Volatile var instance: Enregistreur? = null

@@ -60,8 +60,11 @@ import {
 } from 'src/engine/workspace-cache/utils/serialize-cache-blob.util';
 import { sweepLocalCache } from 'src/engine/workspace-cache/utils/sweep-local-cache.util';
 
-const LOCAL_TTL_MS = 100;
-const MEMOIZER_TTL_MS = 10_000;
+// Veridian: la version Redis d'une clé est relue au plus une fois par seconde ; une écriture est visible sous 1 s partout.
+export const WORKSPACE_CACHE_VERSION_WINDOW_MS = 1_000;
+const LOCAL_TTL_MS = WORKSPACE_CACHE_VERSION_WINDOW_MS;
+// Veridian: aucun résultat résolu n'est réutilisé d'un appel à l'autre, seuls les appels simultanés sont dédupliqués.
+const MEMOIZER_TTL_MS = 0;
 const STALE_VERSION_TTL_MS = 5_000;
 const MAX_LOCAL_STALE_VERSIONS = 5;
 // Sized against 4 GiB pods (--max-old-space-size=3500): 7,500 sat at the heap ceiling.

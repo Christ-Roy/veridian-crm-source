@@ -50,11 +50,21 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = false; checkReleaseBuilds = false }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
+    // Material 3 : cartes et boutons de la mise en route (octobre 2025 et plus anciens).
+    implementation("com.google.android.material:material:1.12.0")
     implementation("site.veridian.telephonie:contrat:1")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     // Lecture du QR de connexion (Apache 2.0, sans Google Play Services) ; caméra demandée seulement au scan.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Client ADB (capture/libadb) : le shell du téléphone pour l'enregistrement et la messagerie vocale.
+    implementation(project(":libadb"))
+    // Conscrypt embarqué (comme JemRec) : l'appairage SPAKE2 appelle Conscrypt.exportKeyingMaterial().
+    // Sans lui, libadb prend l'API cachée de la plateforme et l'appairage échoue (NoSuchMethodException, mesuré par JemRec).
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
+    // Tests unitaires JVM (capture/ : protocole, Ogg, nommage, coexistence). Aucun test n'exige un téléphone.
+    testImplementation("junit:junit:4.13.2")
 }

@@ -115,13 +115,12 @@ class Sources(private val ctx: Context, private val reglages: Reglages, private 
         return message
     }
 
-    /** Enregistrements JemRec : (début, direction, chemin, transcription faite ici). */
+    /** Enregistrements des appels de notre démon : (début, direction, chemin, transcription faite ici). */
     fun enregistrements(transcriptions: Transcriptions): List<Contrat.EnregistrementAudio> =
-        (reglages.jemrec.listFiles { f -> f.name.endsWith(".ogg") } ?: emptyArray()).sortedBy { it.name }.mapNotNull { f ->
-            Contrat.lireNomJemrec(f.nameWithoutExtension)?.let { (debut, direction) ->
-                Contrat.EnregistrementAudio(debut, direction, f.path, transcriptions.texte(f))
-            }
-        }
+        (reglages.dossierEnregistrements.listFiles { f -> f.name.endsWith(".ogg") }?.toList() ?: emptyList())
+            .mapNotNull { f -> Contrat.lireNomJemrec(f.nameWithoutExtension)?.let { (debut, direction) -> Triple(f, debut, direction) } }
+            .sortedBy { it.first.name }
+            .map { (f, debut, direction) -> Contrat.EnregistrementAudio(debut, direction, f.path, transcriptions.texte(f)) }
 
     // ------------------------------------------------------------ messagerie vocale, par le shell (adb)
 
