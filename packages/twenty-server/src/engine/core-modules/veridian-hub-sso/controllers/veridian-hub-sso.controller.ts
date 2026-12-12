@@ -41,7 +41,12 @@ import {
   parseHubOrganisations,
 } from 'src/engine/core-modules/veridian-hub-sso/utils/parse-hub-organisations.util';
 import { parseHubOrganisation } from 'src/engine/core-modules/veridian-hub-sso/utils/parse-hub-organisation.util';
+import {
+  isRebondCoupe,
+  parseHubEmprunt,
+} from 'src/engine/core-modules/veridian-hub-sso/utils/parse-hub-emprunt.util';
 import { parseOwnUrl } from 'src/engine/core-modules/veridian-hub-sso/utils/parse-own-url.util';
+import { isHubOidcConfigured } from 'src/engine/core-modules/veridian-hub-oidc/utils/is-hub-oidc-configured.util';
 import { isHubSignatureValid } from 'src/engine/core-modules/veridian-hub-sso/utils/is-hub-signature-valid.util';
 import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 import { PublicEndpointGuard } from 'src/engine/guards/public-endpoint.guard';
@@ -51,6 +56,7 @@ const UUID_PATTERN =
 
 const SIGNED_OUT_COOKIE = 'veridian_signed_out';
 const AUTO_TRY_COOKIE = 'veridian_hub_try';
+const HUB_OIDC_ID_TOKEN_COOKIE = 'veridian_hub_oidc_idt';
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
@@ -101,6 +107,7 @@ export class VeridianHubSsoController {
   ) {}
 
   private readonly signatureLogger = new Logger('VeridianHubSignature');
+  private readonly logger = new Logger(VeridianHubSsoController.name);
 
   // Returns false once it has answered: the caller stops there.
   private async isAuthenticHubCall(
@@ -185,10 +192,27 @@ export class VeridianHubSsoController {
       return this.rejectInvalidBody(response);
     }
 
-    await this.veridianHubRoleService.applyRolesAtSignIn(
-      hubUserId,
-      parseHubOrganisations(request.body?.organisations),
-    );
+    const emprunt = parseHubEmprunt(request.body?.emprunt);
+
+    if (emprunt === 'invalide') {
+      return response.status(400).json({ error: 'emprunt_expire' });
+    }
+
+    if (emprunt === 'absent' && isRebondCoupe(process.env)) {
+      return response.status(410).json({ error: 'rebond_coupe' });
+    }
+
+    if (emprunt !== 'absent') {
+      // Trace de l'entrée par emprunt (§6bis.8.3) : rien d'autre ne change pour le client, ni rôle ni délégation.
+      this.logger.log(
+        `emprunt_entree id=${emprunt.id} par=${emprunt.par} hub_user_id=${hubUserId} expire_le=${emprunt.expireLe.toISOString()}`,
+      );
+    } else {
+      await this.veridianHubRoleService.applyRolesAtSignIn(
+        hubUserId,
+        parseHubOrganisations(request.body?.organisations),
+      );
+    }
 
     try {
       const magicLinkUrl = await this.veridianHubSsoService.issueMagicLinkUrl(
@@ -209,10 +233,12 @@ export class VeridianHubSsoController {
         });
       }
 
-      await this.veridianGrantService.storeAtSignIn(
-        hubUserId,
-        parseHubGrants(request.body?.delegations),
-      );
+      if (emprunt === 'absent') {
+        await this.veridianGrantService.storeAtSignIn(
+          hubUserId,
+          parseHubGrants(request.body?.delegations),
+        );
+      }
 
       return response.status(200).json({ magic_link_url: magicLinkUrl });
     } catch (error) {
@@ -299,12 +325,20 @@ export class VeridianHubSsoController {
     const bounce = `${hubUrl}/api/auth/bounce/prepare?next=${encodeURIComponent(target)}`;
     const cookies = readHeader(request, 'cookie') ?? '';
     const options = this.markerCookieOptions();
+    // VER-275 : fournisseur OIDC du Hub branché. Départ, bouton et déconnexion passent par lui ; sinon, le rebond.
+    const oidc = isHubOidcConfigured(process.env);
+    const oidcStart = `${ownOrigin}/auth/hub/connexion?next=${encodeURIComponent(target)}`;
 
     if (logout === '1') {
       response.cookie(SIGNED_OUT_COOKIE, '1', {
         ...options,
         maxAge: ONE_YEAR_MS,
       });
+
+      // Session ouverte par l'OIDC : le Hub la termine (id_token_hint), puis le retour revient ici.
+      if (oidc && cookies.includes(`${HUB_OIDC_ID_TOKEN_COOKIE}=`)) {
+        return response.redirect(`${ownOrigin}/auth/hub/deconnexion`);
+      }
     }
 
     const isBlocked =
@@ -318,12 +352,17 @@ export class VeridianHubSsoController {
         .status(200)
         .setHeader('Content-Security-Policy', SIGN_IN_PAGE_CONTENT_SECURITY_POLICY)
         .type('html')
-        .send(buildSignInPage(bounce));
+        .send(oidc ? buildSignInPage(oidcStart, 'Se connecter') : buildSignInPage(bounce));
     }
 
     response.cookie(AUTO_TRY_COOKIE, '1', { ...options, maxAge: FIVE_MINUTES_MS });
 
-    return response.redirect(`${bounce}&auto=1`);
+    // Connexion silencieuse (prompt=none) : une seule tentative, comme le rebond.
+    return response.redirect(
+      oidc
+        ? `${ownOrigin}/auth/hub/connexion?silencieux=1&next=${encodeURIComponent(target)}`
+        : `${bounce}&auto=1`,
+    );
   }
 
   @Post('api/tenants/provision')

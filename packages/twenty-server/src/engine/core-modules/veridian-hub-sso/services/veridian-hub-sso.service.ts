@@ -360,6 +360,30 @@ export class VeridianHubSsoService implements OnApplicationBootstrap {
       : null;
   }
 
+  // Déconnexion back-channel (VER-275) : toutes les sessions Twenty du compte portant ce hub_user_id tombent.
+  // Même révocation que « revoke_sessions » du rebond, sans compte rattaché : rien à couper.
+  async revokeSessionsOfHubUser(hubUserId: string): Promise<number> {
+    const user = await this.findUserByHubUserId(hubUserId);
+
+    if (!user) {
+      return 0;
+    }
+
+    return this.userSessionService.revokeAllSessionsForUser({
+      userId: user.id,
+      reason: UserSessionRevokedReason.UserRevoked,
+    });
+  }
+
+  // VER-275 : un logout_token ne sert qu'une fois (jti mémorisé le temps de sa validité, comme la signature du rebond).
+  async consumeHubLogoutJti(jti: string, ttlMs: number): Promise<boolean> {
+    return this.cacheStorage.setIfAbsent(
+      `veridian-hub-oidc:logout-jti:${createHash('sha256').update(jti).digest('hex')}`,
+      true,
+      ttlMs,
+    );
+  }
+
   // The token stays unconsumed here: /verify on the workspace domain consumes it.
   async resolveRedirectUrl(
     token: string,
