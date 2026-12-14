@@ -35,18 +35,18 @@
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
-    "@types/node": "^24.7.2",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@typescript/native-preview": "^7.0.0-dev.20260116.1",
-    "oxlint": "^0.16.0",
+    "oxlint": "^1.97.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "twenty-client-sdk": "2.53.0",
     "twenty-sdk": "2.53.0",
     "twenty-ui": "^2.53.0",
-    "typescript": "^5.9.3",
-    "vite-tsconfig-paths": "^4.2.1",
-    "vitest": "^4.1.12"
+    "typescript": "^7.0.2",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   },
   "resolutions": {
     "node-gyp": "^13.2.0"
