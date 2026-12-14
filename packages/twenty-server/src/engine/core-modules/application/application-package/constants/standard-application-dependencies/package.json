@@ -16,11 +16,11 @@
     "@types/lodash.snakecase": "^4.1.9",
     "@types/lodash.upperfirst": "^4.3.9",
     "archiver": "^7.0.1",
-    "axios": "^1.16.1",
+    "axios": "^1.22.0",
     "bcrypt": "^6.0.0",
     "body-parser": "^1.20.9",
     "deep-equal": "^2.2.3",
-    "jsonwebtoken": "^9.0.2",
+    "jsonwebtoken": "^9.0.3",
     "lodash.camelcase": "^4.3.0",
     "lodash.chunk": "^4.2.0",
     "lodash.compact": "^3.0.1",
@@ -36,11 +36,11 @@
     "lodash.pickby": "^4.6.0",
     "lodash.snakecase": "^4.1.1",
     "lodash.upperfirst": "^4.3.1",
-    "nodemailer": "^10.1.4",
+    "nodemailer": "^10.6.6",
     "psl": "^1.15.0",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "uuid": "^11.1.1",
-    "winston": "^3.14.2"
+    "winston": "^3.19.0"
   },
   "resolutions": {
     "cross-spawn": "^7.1.2",
