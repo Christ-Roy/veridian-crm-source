@@ -31,7 +31,7 @@
     "@emotion/styled": "^11.14.0",
     "@types/node": "^24.7.2",
     "@types/react": "^19.0.0",
-    "@typescript/native-preview": "^7.0.0-dev.20260116.1",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "oxlint": "^0.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
