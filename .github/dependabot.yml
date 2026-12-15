@@ -6,7 +6,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /packages/twenty-apps/examples/document-generator
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -19,7 +19,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/examples/hello-world
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -32,72 +32,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/examples/postcard
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 0
-    groups:
-      securite:
-        applies-to: security-updates
-        patterns: ['*']
-        update-types: [minor, patch]
-      mineures-et-correctifs:
-        update-types: [minor, patch]
-      majeures:
-        update-types: [major]
-  - package-ecosystem: npm
-    directory: /packages/twenty-apps/fixtures/function-execute-app
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 0
-    groups:
-      securite:
-        applies-to: security-updates
-        patterns: ['*']
-        update-types: [minor, patch]
-      mineures-et-correctifs:
-        update-types: [minor, patch]
-      majeures:
-        update-types: [major]
-  - package-ecosystem: npm
-    directory: /packages/twenty-apps/fixtures/invalid-app
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 0
-    groups:
-      securite:
-        applies-to: security-updates
-        patterns: ['*']
-        update-types: [minor, patch]
-      mineures-et-correctifs:
-        update-types: [minor, patch]
-      majeures:
-        update-types: [major]
-  - package-ecosystem: npm
-    directory: /packages/twenty-apps/fixtures/minimal-app
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 0
-    groups:
-      securite:
-        applies-to: security-updates
-        patterns: ['*']
-        update-types: [minor, patch]
-      mineures-et-correctifs:
-        update-types: [minor, patch]
-      majeures:
-        update-types: [major]
-  - package-ecosystem: npm
-    directory: /packages/twenty-apps/fixtures/rich-app
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 0
-    groups:
-      securite:
-        applies-to: security-updates
-        patterns: ['*']
-        update-types: [minor, patch]
-      mineures-et-correctifs:
-        update-types: [minor, patch]
-      majeures:
-        update-types: [major]
-  - package-ecosystem: npm
-    directory: /packages/twenty-apps/fixtures/shared-dependencies-app
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -110,7 +45,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/internal/real-estate
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -123,7 +58,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/call-recorder
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -136,7 +71,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/companion
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -149,7 +84,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/discord
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -162,7 +97,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/exa
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -175,7 +110,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/fathom
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -188,7 +123,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/fireflies
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -201,7 +136,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/granola
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -214,7 +149,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/last-contact
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -227,7 +162,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/linear
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -240,7 +175,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/linkedin
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -253,7 +188,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/people-data-labs
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -266,7 +201,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/slack
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -279,7 +214,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-apps/public/teams
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -292,7 +227,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-server/src/engine/core-modules/application/application-package/constants/standard-application-dependencies
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -305,7 +240,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-server/src/engine/core-modules/application/application-package/constants/workspace-custom-application-dependencies
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -318,7 +253,7 @@ updates:
         update-types: [major]
   - package-ecosystem: npm
     directory: /packages/twenty-server/src/engine/core-modules/logic-function/logic-function-drivers/constants/common-layer-dependencies
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     open-pull-requests-limit: 0
     groups:
       securite:
@@ -331,7 +266,7 @@ updates:
         update-types: [major]
   - package-ecosystem: docker
     directories: [/packages/twenty-docker/twenty, /packages/twenty-docker/twenty-postgres-spilo]
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
     groups:
       images:
         update-types: [minor, patch]
