@@ -1730,6 +1730,8 @@ EXEMPTIONS = {
     ("POST", "/auth/hub/deconnexion-canal"): "machine : déconnexion back-channel envoyée par le Hub (jeton signé)",
     ("GET", "/auth/token"): "écran : rebond de connexion du navigateur (jeton à usage unique) ; CLI : `lien`",
     ("GET", "/welcome"): "écran : page d'arrivée du rebond du Hub dans le navigateur",
+    ("POST", "/rest/veridian-gmail/synchroniser"): "écran : boîtes Gmail du Hub en comptes d'envoi, session réelle seule (ni clé ni emprunt), chaque message validé à la main (VER-296)",
+    ("GET", "/veridian/gmail/retour"): "écran : retour de la fenêtre « Connecter Gmail » du Hub, prévient la page puis se ferme",
 }
 
 # API native de Twenty, par préfixe : couverte par un accès générique (commande à préfixe) ou exemptée avec sa raison.
@@ -1787,8 +1789,10 @@ def main():
     # super-clé. Le lanceur se relance sous `hub compte-service run` (jeton de 15 min dans VERIDIAN_JETON, jamais écrit).
     # TWENTY_ADMIN_HMAC=1 force l'ancien chemin (dépannage). Staging : pas de compte de service, HMAC. Les commandes
     # communes n'utilisent que la clé de l'espace : pas de jeton.
-    prod = MODE == "admin" and (a.env == "prod" or (a.commande.nom == "appliquer" and not a.env_explicite and _env_du_fichier(a) == "prod"))
-    if (prod and a.commande.mode == "admin" and not os.environ.get("VERIDIAN_JETON")
+    # `run <espace> -- …` range ses arguments dans a.commande (une liste) : elle écrase l'objet de commande, d'où getattr.
+    cmd = a.commande if not isinstance(a.commande, list) else None
+    prod = MODE == "admin" and (a.env == "prod" or (getattr(cmd, "nom", None) == "appliquer" and not a.env_explicite and _env_du_fichier(a) == "prod"))
+    if (prod and getattr(cmd, "mode", None) == "admin" and not os.environ.get("VERIDIAN_JETON")
             and os.environ.get("TWENTY_ADMIN_HMAC") != "1" and shutil.which("hub")):
         os.execvp("hub", ["hub", "compte-service", "run", "--variable", "OPERATEUR_BASTION", "--audience", "crm", "--",
                           sys.executable, os.path.abspath(__file__), *sys.argv[1:]])
