@@ -1,0 +1,376 @@
+# GÉNÉRÉ par nomad-veridian/standards/dependabot/generer.py : ne pas éditer à la main.
+# Source : depots.tsv (arbre GitHub) + ignores.tsv (exceptions, avec raison). Fusion auto des patch et
+# mineures : .github/workflows/fusion-dependances.yml (fusion-dependabot). Majeures : une PR groupée.
+version: 2
+# FORK D'UN AMONT (fork de twentyhq/twenty (README : base v2.56.1)) : versions désactivées, sécurité active.
+updates:
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/examples/document-generator
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/examples/hello-world
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/examples/postcard
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/internal/real-estate
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/call-recorder
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/companion
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/discord
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/exa
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/fathom
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/fireflies
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/granola
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/last-contact
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/linear
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/linkedin
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/people-data-labs
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/slack
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-apps/public/teams
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-server/src/engine/core-modules/application/application-package/constants/standard-application-dependencies
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-server/src/engine/core-modules/application/application-package/constants/workspace-custom-application-dependencies
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: npm
+    directory: /packages/twenty-server/src/engine/core-modules/logic-function/logic-function-drivers/constants/common-layer-dependencies
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    open-pull-requests-limit: 0
+    groups:
+      securite:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+  - package-ecosystem: docker
+    directories: [/packages/twenty-docker/twenty, /packages/twenty-docker/twenty-postgres-spilo]
+    schedule: { interval: weekly, day: tuesday, time: "02:40", timezone: Europe/Paris }
+    groups:
+      images:
+        update-types: [minor, patch]
+      images-majeures:
+        update-types: [major]
+    cooldown:
+      default-days: 7
