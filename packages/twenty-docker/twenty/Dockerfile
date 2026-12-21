@@ -235,7 +235,7 @@ RUN S6_ARCH=$(cat /tmp/s6arch) && \
     echo "$NOARCH_SUM  s6-overlay-noarch.tar.xz" | sha256sum -c - && \
     echo "$ARCH_SUM  s6-overlay-arch.tar.xz" | sha256sum -c -
 
-FROM clickhouse/clickhouse-server:25.8.8-alpine@sha256:68b9d9eb4cb949a03d1f90b76fd8d396a5999dd57ba1ee914ea36c77716ce937 AS clickhouse
+FROM clickhouse/clickhouse-server:26.11.20.21-alpine@sha256:01f02c921d5fe5ea2e22c5a44768ac9b356cfb3915807de4ddd873b42a2b4849 AS clickhouse
 
 FROM node-base AS twenty-app-dev
 
