@@ -22,7 +22,7 @@ RUN make USE_PGXS=1
 
 
 # Build libssl for wrappers
-FROM ubuntu:22.04 AS build-libssl
+FROM ubuntu:26.04 AS build-libssl
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt update && \
