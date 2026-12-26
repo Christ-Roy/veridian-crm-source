@@ -301,3 +301,23 @@ La ligne `VERIDIAN_CODE_REFUSE workspace=… application=… logicFunction=… w
 `vrd-crm-code-refuse` (veridian-cluster/plateforme/alertes, une ligne suffit). Format gardé par
 `ligne-refus-code.veridian.spec.ts` (expression de l'alerte), appel gardé par `patch-survival.sh`. Bruit de fond mesuré
 en prod le 24/12 : 0 en une heure ; refus provoqué à 08:04 dans un espace de test.
+
+## Langue du Hub (25/12/2026, Robert : « apps multilingues » ; format fixé par le Hub)
+
+Mesuré en prod le 25/12 : les 16 comptes nés en `en` (défaut natif de `sign-in-up.service.ts`), donc des clients français
+voyaient l'anglais. Code neuf `veridian-hub-sso/utils/locale-du-hub.util.ts` : étiquette BCP 47 ramenée à sa langue
+(`fr`, `fr-FR` → `fr-FR`), inconnue → rien. `veridian-hub-sso.service.ts` : un compte neuf naît dans la langue reçue, `fr-FR`
+sans elle ; `appliquerLocale` pose une langue reçue sur le compte, chaque `userWorkspace` (lu par le serveur) et chaque
+`workspaceMember` (lu par le front), seulement si elle diffère ; jamais sous emprunt. Entrées : provisioning (`locale`,
+ou `metadata.locale`), rattachement, `users/sync`, rebond (`locale` du corps) et OIDC (claim `locale`, portée `profile`).
+Sans langue reçue, un compte existant garde la sienne. Le Hub fait foi : un choix fait dans le CRM revient à celui du Hub à
+la connexion suivante. Gardé par `locale-hub.veridian.spec.ts` et `mutations-locale-hub.sh` (7 sabotages, 25/12).
+
+## Fichiers servis sur l'hôte de leur espace (26/12/2026, signalé par Robert : appel muet sur veridian-4)
+
+Les URL signées de `/file` (`file-url.service.ts`) et l'adresse d'envoi direct (`file-upload-target.service.ts`) portaient
+`SERVER_URL` (crm.app…), alors que la page est sur le sous-domaine de l'espace : la CSP `'self'` (VER-265) bloquait
+`media-src`, `img-src` et `connect-src`, et `/file` ne rend aucun en-tête CORS. Enregistrement d'appel à 0:00, « Failed to
+fetch » au téléchargement. Code neuf `veridian-file-host/` : l'origine de l'espace (domaine personnalisé actif, sinon
+sous-domaine) par `WorkspaceDomainsService.buildWorkspaceURL`, l'espace lu dans le cache d'entités ; `SERVER_URL` en repli.
+Ni la CSP ni le CORS ne s'ouvrent. Gardé par `hote-fichier.veridian.spec.ts` et `mutations-hote-fichier.sh` (4 sabotages).
